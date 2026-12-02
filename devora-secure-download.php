@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Devora Secure Download Manager
  * Description: Advanced secure file delivery system with multi-server support, Nginx Secure Link, X-Sendfile, and membership integration for WordPress.
- * Version: 1.13.8
+ * Version: 1.14.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: SharifiaslDev
@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('DEVORA_SD_VERSION', '1.13.0');
+define('DEVORA_SD_VERSION', '1.14.0');
 define('DEVORA_SD_DIR', plugin_dir_path(__FILE__));
 define('DEVORA_SD_URL', plugin_dir_url(__FILE__));
 define('DEVORA_SD_BASENAME', plugin_basename(__FILE__));
@@ -28,6 +28,7 @@ require_once DEVORA_SD_DIR . 'includes/class-secure-download.php';
 // Stats & Analytics classes
 require_once DEVORA_SD_DIR . 'includes/class-stats-manager.php';
 require_once DEVORA_SD_DIR . 'includes/class-user-quota-manager.php';
+require_once DEVORA_SD_DIR . 'includes/class-theme-integration.php';
 
 // Admin classes
 if (is_admin()) {
@@ -42,6 +43,7 @@ function devora_sd_init()
     new Devora_Secure_Download();
     new Devora_Stats_Manager();
     new Devora_User_Quota_Manager();
+    new Devora_Theme_Integration();
 
     if (is_admin()) {
         new Devora_Admin_Settings();
@@ -54,6 +56,11 @@ add_action('plugins_loaded', 'devora_sd_init');
 
 add_action('admin_init', function () {
     Devora_DB_Schema::maybe_upgrade();
+
+    // خودترمیمی: اگر قفل هش فعال است ولی آپدیت قالب پچ را پاک کرده، دوباره اعمال شود.
+    if (Devora_Theme_Integration::theme_lock_enabled() && !Devora_Theme_Integration::is_patched()) {
+        Devora_Theme_Integration::patch_theme();
+    }
 });
 
 function devora_sd_activate()
@@ -69,6 +76,8 @@ function devora_sd_activate()
         'devora_sd_strict_cookie'      => 'devora_session',
         'devora_sd_enable_logging'     => '1',
         'devora_sd_log_retention_days' => 30,
+        'devora_sd_theme_lock'         => '0',
+        'devora_sd_auto_quota'         => '0',
     ];
 
     foreach ($defaults as $key => $value) {

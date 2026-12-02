@@ -97,6 +97,15 @@ class Devora_Secure_Download
         // حذف urldecode چون $_GET به صورت خودکار URL-Decode می‌شود
         $original_url = base64_decode($_GET['target']);
 
+        // تشخیص نوع مرجع: شناسه فایل API باید اول به لینک واقعی تبدیل شود
+        if (devora_sd_detect_link_type($original_url) === 'api') {
+            $resolved = $this->resolve_api_link($original_url);
+            if (is_wp_error($resolved)) {
+                wp_die(esc_html($resolved->get_error_message()), 'خطا در دریافت لینک', ['response' => 502]);
+            }
+            $original_url = $resolved;
+        }
+
         // تبدیل موقت فاصله‌ها و براکت‌ها فقط برای عبور از فیلتر اعتبارسنجی
         $validate_url = str_replace([' ', '[', ']'], ['%20', '%5B', '%5D'], $original_url);
 
@@ -134,8 +143,9 @@ class Devora_Secure_Download
             wp_die('برای دانلود از این سرور نیاز به اشتراک ویژه دارید.', 'عدم دسترسی', ['response' => 403]);
         }
 
-        // 2. بررسی سهمیه (Quota)
-        $check_callback = get_option('devora_sd_quota_check_callback', '');
+        // 2. بررسی سهمیه (Quota) — در حالت «سهمیه خودکار» فقط سیستم داخلی استفاده می‌شود
+        $auto_quota     = Devora_Theme_Integration::auto_quota_enabled();
+        $check_callback = $auto_quota ? '' : get_option('devora_sd_quota_check_callback', '');
 
         if (!empty($check_callback) && is_callable($check_callback)) {
             if (!call_user_func($check_callback, $user_id)) {
@@ -154,7 +164,7 @@ class Devora_Secure_Download
 
         // 3. کسر سهمیه
         if ($mode !== 'subtitle') {
-            $deduct_callback = get_option('devora_sd_quota_deduct_callback', '');
+            $deduct_callback = $auto_quota ? '' : get_option('devora_sd_quota_deduct_callback', '');
             if (!empty($deduct_callback) && is_callable($deduct_callback)) {
                 call_user_func($deduct_callback, $user_id, $original_url);
             } else {
@@ -171,6 +181,36 @@ class Devora_Secure_Download
         
         wp_redirect($secure_url, 302);
         exit;
+    }
+
+    /**
+     * تبدیل file_id ربات (MediaBridge) به لینک دانلود واقعی.
+     *
+     * @return string|WP_Error
+     */
+    private function resolve_api_link(string $file_id)
+    {
+        if (!preg_match('/^[a-z0-9]{16,64}$/', $file_id)) {
+            return new WP_Error('devora_bad_file_id', 'شناسه فایل نامعتبر است.');
+        }
+
+        if (!class_exists('ApiBridge_Client')) {
+            return new WP_Error('devora_no_api', 'افزونه MediaBridge فعال نیست.');
+        }
+
+        $client = new ApiBridge_Client();
+        if (!$client->is_configured()) {
+            return new WP_Error('devora_no_api_key', 'کلید API ربات تنظیم نشده است.');
+        }
+
+        $result = $client->get_download_link($file_id);
+        if (is_wp_error($result)) {
+            return $result;
+        }
+
+        $link = (string) ($result['result']['download_link'] ?? '');
+
+        return $link !== '' ? $link : new WP_Error('devora_empty_link', 'پاسخ ربات لینک معتبری نداشت.');
     }
 
     /**

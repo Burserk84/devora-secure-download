@@ -91,6 +91,27 @@ class Devora_Admin_Settings
             }
         }
 
+        // ذخیره تنظیمات یکپارچه‌سازی قالب
+        if (isset($_POST['devora_theme_nonce']) && wp_verify_nonce($_POST['devora_theme_nonce'], 'devora_save_theme')) {
+            $want_lock  = !empty($_POST['devora_sd_theme_lock']);
+            $want_quota = !empty($_POST['devora_sd_auto_quota']);
+
+            if ($want_lock) {
+                $result = Devora_Theme_Integration::patch_theme();
+                if (is_wp_error($result)) {
+                    $want_lock = false; // فعال نمی‌شود اگر پچ شکست بخورد
+                    echo '<div class="notice notice-error"><p>' . esc_html($result->get_error_message()) . '</p></div>';
+                }
+            } else {
+                Devora_Theme_Integration::revert_theme();
+            }
+
+            update_option('devora_sd_theme_lock', $want_lock ? '1' : '0');
+            update_option('devora_sd_auto_quota', $want_quota ? '1' : '0');
+
+            echo '<div class="notice notice-success is-dismissible"><p>تنظیمات یکپارچه‌سازی ذخیره شد.</p></div>';
+        }
+
         $membership_callback = get_option('devora_sd_membership_callback', '');
         $expiration_callback = get_option('devora_sd_expiration_callback', '');
         $servers = Devora_Server_Manager::get_all_servers();
@@ -119,6 +140,7 @@ class Devora_Admin_Settings
                     <li><a href="#devora-tab-settings" class="devora-tab-link active"><?php esc_html_e('تنظیمات عمومی', 'devora-secure-download'); ?></a></li>
                     <li><a href="#devora-tab-theme" class="devora-tab-link"><?php esc_html_e('راهنمای راه‌اندازی و قالب', 'devora-secure-download'); ?></a></li>
                     <li><a href="#devora-tab-quota" class="devora-tab-link"><?php esc_html_e('مدیریت سهمیه', 'devora-secure-download'); ?></a></li>
+                    <li><a href="#devora-tab-integration" class="devora-tab-link"><?php esc_html_e('یکپارچه‌سازی قالب', 'devora-secure-download'); ?></a></li>
                 </ul>
 
                 <div class="devora-tabs-content">
@@ -462,6 +484,108 @@ add_action('init', function() {
 
                             <?php submit_button('ذخیره تنظیمات سهمیه'); ?>
                         </form>
+                    </div>
+
+                    <!-- تب ۴: یکپارچه‌سازی قالب -->
+                    <div id="devora-tab-integration" class="devora-tab-panel">
+                        <h2><?php esc_html_e('یکپارچه‌سازی با قالب', 'devora-secure-download'); ?></h2>
+
+                        <?php
+                        $current_theme   = Devora_Theme_Integration::current_theme();
+                        $theme_ok        = Devora_Theme_Integration::theme_supported();
+                        $theme_patched   = Devora_Theme_Integration::is_patched();
+                        $theme_writable  = is_writable(Devora_Theme_Integration::theme_file());
+                        $theme_lock_on   = Devora_Theme_Integration::theme_lock_enabled();
+                        $auto_quota_on   = Devora_Theme_Integration::auto_quota_enabled();
+                        $api_bridge_on   = class_exists('ApiBridge_Client');
+                        ?>
+
+                        <div class="devora-info-box">
+                            <span class="dashicons dashicons-admin-appearance"></span>
+                            <strong><?php esc_html_e('قالب فعال:', 'devora-secure-download'); ?></strong>
+                            <code><?php echo esc_html($current_theme); ?></code>
+                            &nbsp;|&nbsp;
+                            <?php if ($theme_ok): ?>
+                                <span style="color:#00a32a;"><?php esc_html_e('پشتیبانی‌شده', 'devora-secure-download'); ?></span>
+                            <?php else: ?>
+                                <span style="color:#d63638;"><?php esc_html_e('پشتیبانی نمی‌شود (فقط edris-theme)', 'devora-secure-download'); ?></span>
+                            <?php endif; ?>
+                            &nbsp;|&nbsp;
+                            <?php esc_html_e('وضعیت پچ:', 'devora-secure-download'); ?>
+                            <?php if ($theme_patched): ?>
+                                <span style="color:#00a32a;"><?php esc_html_e('اعمال‌شده', 'devora-secure-download'); ?></span>
+                            <?php else: ?>
+                                <span style="color:#996800;"><?php esc_html_e('اعمال نشده', 'devora-secure-download'); ?></span>
+                            <?php endif; ?>
+                            &nbsp;|&nbsp;
+                            <?php esc_html_e('MediaBridge:', 'devora-secure-download'); ?>
+                            <?php echo $api_bridge_on ? '<span style="color:#00a32a;">فعال</span>' : '<span style="color:#d63638;">غیرفعال</span>'; ?>
+                        </div>
+
+                        <?php if (!$theme_writable && $theme_ok): ?>
+                            <div class="devora-warning-box">
+                                <span class="dashicons dashicons-warning"></span>
+                                <?php esc_html_e('functions.php قالب قابل نوشتن نیست؛ پچ خودکار ممکن نیست.', 'devora-secure-download'); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <form method="post" action="">
+                            <?php wp_nonce_field('devora_save_theme', 'devora_theme_nonce'); ?>
+                            <table class="form-table">
+                                <tr>
+                                    <th scope="row"><?php esc_html_e('امنیت هش لینک‌ها', 'devora-secure-download'); ?></th>
+                                    <td>
+                                        <label>
+                                            <input type="checkbox" name="devora_sd_theme_lock" value="1" <?php checked($theme_lock_on); ?>>
+                                            <?php esc_html_e('فعال باشد (پچ خودکار قالب)', 'devora-secure-download'); ?>
+                                        </label>
+                                        <p class="description">
+                                            <?php esc_html_e('با فعال‌سازی، دکمه‌های دانلود قالب (لینک مستقیم) به‌صورت خودکار از فیلتر امن این افزونه عبور می‌کنند. دیگر نیازی به تغییر دستی کد قالب نیست. اگر قالب آپدیت شود و پچ پاک شود، به‌طور خودکار دوباره اعمال می‌شود.', 'devora-secure-download'); ?><br>
+                                            <?php esc_html_e('نکته: دکمه‌های پخش آنلاین (stream) هش نمی‌شوند تا پخش ویدیو و درخواست‌های Range مختل نشود.', 'devora-secure-download'); ?>
+                                        </p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><?php esc_html_e('سهمیه خودکار', 'devora-secure-download'); ?></th>
+                                    <td>
+                                        <label>
+                                            <input type="checkbox" name="devora_sd_auto_quota" value="1" <?php checked($auto_quota_on); ?>>
+                                            <?php esc_html_e('بررسی و کسر سهمیه به‌صورت خودکار', 'devora-secure-download'); ?>
+                                        </label>
+                                        <p class="description">
+                                            <?php esc_html_e('با فعال‌سازی، توابع سفارشی «بررسی سهمیه» و «کسر سهمیه» نادیده گرفته می‌شوند و سیستم داخلی افزونه استفاده می‌شود. برای دانلودهای API (MediaBridge) هم بررسی سهمیه پیش از تولید لینک انجام و پس از موفقیت، سهمیه کسر می‌شود.', 'devora-secure-download'); ?>
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                            <?php submit_button(__('ذخیره و اعمال', 'devora-secure-download')); ?>
+                        </form>
+
+                        <hr>
+                        <h3><?php esc_html_e('تشخیص نوع لینک', 'devora-secure-download'); ?></h3>
+                        <form method="post" action="">
+                            <input type="text" name="devora_test_link" class="regular-text" dir="ltr"
+                                   placeholder="https://dl.example.com/file.mkv یا file_id ربات"
+                                   value="<?php echo esc_attr($_POST['devora_test_link'] ?? ''); ?>">
+                            <?php submit_button(__('تشخیص بده', 'devora-secure-download'), 'secondary', 'submit', false); ?>
+                        </form>
+                        <?php
+                        $test_link = isset($_POST['devora_test_link']) ? sanitize_text_field(wp_unslash($_POST['devora_test_link'])) : '';
+                        if ($test_link !== ''):
+                            $type_labels = [
+                                'api'      => 'API (شناسه فایل ربات — از MediaBridge دریافت می‌شود)',
+                                'direct'   => 'لینک مستقیم روی سرور ثبت‌شده (قابل امن‌سازی و بررسی سهمیه)',
+                                'external' => 'لینک خارجی (سرور ثبت نشده — امن‌سازی ممکن نیست)',
+                                'invalid'  => 'نامعتبر',
+                            ];
+                            $test_type = devora_sd_detect_link_type($test_link);
+                            ?>
+                            <p>
+                                <?php esc_html_e('نتیجه:', 'devora-secure-download'); ?>
+                                <strong><?php echo esc_html($test_type); ?></strong> —
+                                <?php echo esc_html($type_labels[$test_type] ?? ''); ?>
+                            </p>
+                        <?php endif; ?>
                     </div>
 
                 </div>
