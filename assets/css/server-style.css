@@ -1,0 +1,256 @@
+
+/*/////////////////////////////////
+        Server Page Style
+/////////////////////////////////*/
+
+.devora-servers-table-wrap {
+    margin-bottom: 30px;
+}
+
+.devora-servers-table-wrap .wp-list-table td,
+.devora-servers-table-wrap .wp-list-table th {
+    vertical-align: middle;
+}
+
+.devora-server-form-wrap {
+    background: #fff;
+    border: 1px solid #ccd0d4;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.devora-server-form-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #f6f7f7;
+    border-bottom: 1px solid #dcdcde;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.devora-server-form-header:hover {
+    background: #eff0f1;
+}
+
+.devora-server-form-header h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d2327;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.devora-server-form-header h2 .dashicons {
+    color: #2271b1;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.devora-server-form-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #50575e;
+    transition: transform 0.25s ease;
+    font-size: 0;
+    line-height: 1;
+}
+
+.devora-server-form-toggle .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.devora-server-form-toggle.is-open {
+    transform: rotate(180deg);
+}
+
+.devora-server-form-body {
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, padding 0.25s ease;
+}
+
+.devora-server-form-body.is-open {
+    padding: 24px;
+    max-height: 2000px;
+}
+
+.devora-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+}
+
+.devora-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.devora-form-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.devora-form-field label {
+    font-weight: 600;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.devora-form-field input[type="text"],
+.devora-form-field input[type="url"],
+.devora-form-field input[type="number"],
+.devora-form-field select {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+.devora-form-field input:focus,
+.devora-form-field select:focus {
+    border-color: #2271b1;
+    box-shadow: 0 0 0 1px #2271b1;
+    outline: none;
+}
+
+.devora-form-field .description {
+    font-size: 12px;
+    color: #646970;
+    margin: 2px 0 0;
+    line-height: 1.5;
+}
+
+.devora-form-field .devora-key-input-wrap {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.devora-form-field .devora-key-input-wrap input {
+    flex: 1;
+}
+
+.devora-form-field .devora-key-input-wrap .button {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 12px;
+}
+
+.devora-form-inline {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.devora-form-inline input[type="number"] {
+    width: 90px;
+    flex-shrink: 0;
+}
+
+.devora-form-inline select {
+    flex: 1;
+    min-width: 0;
+}
+
+.devora-form-separator {
+    grid-column: 1 / -1;
+    border: none;
+    border-top: 1px solid #e0e0e0;
+    margin: 4px 0;
+}
+
+.devora-form-section-title {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    font-weight: 600;
+    color: #50575e;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0;
+    padding-bottom: 4px;
+    border-bottom: 1px dashed #dcdcde;
+}
+
+.devora-form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #f6f7f7;
+    border-radius: 4px;
+    border: 1px solid #dcdcde;
+}
+
+.devora-form-checkbox input[type="checkbox"] {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+}
+
+.devora-form-checkbox label {
+    font-weight: 600;
+    font-size: 13px;
+    color: #1d2327;
+    cursor: pointer;
+}
+
+.devora-form-checkbox .description {
+    font-size: 12px;
+    color: #646970;
+    margin: 0;
+}
+
+.devora-form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 8px;
+}
+
+.devora-form-actions .button-primary {
+    padding: 6px 24px;
+    font-size: 14px;
+    height: auto;
+    line-height: 1.6;
+}
+
+.devora-form-actions .button-link-cancel {
+    color: #b32d2e;
+    text-decoration: none;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+}
+
+.devora-form-actions .button-link-cancel:hover {
+    background: #fcf0f1;
+    color: #a00;
+}
+
+@media screen and (max-width: 782px) {
+    .devora-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
